@@ -232,7 +232,6 @@ Several challenges were encountered during the development of the HarvestGuard d
 
 These challenges were addressed through data inspection, SQL queries, database design improvements, and validation procedures.
 
----
 
 ## 7. Conclusion
 
@@ -248,7 +247,304 @@ This repository contains the database design, SQL scripts, documentation, and im
 All documented database objects, implementation details, and results should correspond to the actual work and evidence included in the repository.
 
 
-**Project:** HarvestGuard  
-**Student:** Umwali Deborah  
-**Student ID:** 20252SEN361  
-**Course:** INSY 8311 – Database Development with PL/SQL
+# HarvestGuard – Phase V: PL/SQL Development
+
+## Project Information
+
+| Item | Details |
+|---|---|
+| **Project Name** | HarvestGuard |
+| **Student Name** | Umwali Deborah |
+| **Student ID** | 20252SEN361 |
+| **Group** | [Insert Group] |
+| **Course** | Database Development with PL/SQL |
+| **Phase** | Phase V – PL/SQL Development |
+| **Database** | Oracle Database 21c |
+
+--- Phase v
+
+## 1. Introduction
+
+HarvestGuard is a database system designed to record, monitor, and analyse post-harvest crop losses. It focuses on losses that occur during different stages, including transportation, storage, processing, packaging, and sales.
+
+Phase V focuses on developing the business logic of HarvestGuard using Oracle PL/SQL. This phase introduces procedures, functions, packages, explicit cursors, window functions, exception handling, and transaction management.
+
+The main purpose is to make the database more reliable by placing important business rules and calculations directly inside Oracle Database.
+
+## 2. Design Questions and Answers
+
+### Question 1: Which business problem does each procedure and function solve, and why should this logic live in the database instead of the application?
+
+HarvestGuard needs procedures and functions to manage crop harvest information and post-harvest loss records.
+
+**Planned procedures**
+
+| Procedure | Business problem it solves |
+|---|---|
+| PR_ADD_LOSS_RECORD | Records the quantity of crop lost at a particular post-harvest stage. |
+| PR_UPDATE_HARVEST | Updates the total harvested quantity recorded for a farmer's crop. |
+| PR_UPDATE_LOSS_RECORD | Corrects an existing loss quantity when an incorrect value has been entered. |
+| PR_DELETE_LOSS_RECORD | Removes an incorrect loss record when deletion is authorised. |
+
+**Planned functions**
+
+| Function | Business problem it solves |
+|---|---|
+| FN_TOTAL_CROP_LOSS | Calculates the total quantity of crop lost by combining the recorded loss stages. |
+| FN_LOSS_PERCENTAGE | Calculates the percentage of harvested crop that has been lost. |
+| FN_CROP_TOTAL_HARVEST | Calculates the total harvested quantity recorded for a particular crop. |
+| FN_FARMER_CROP_COUNT | Counts the number of crop records associated with a particular farmer. |
+
+**Why should the logic live in the database?**
+
+The business logic should be implemented in the database because:
+
+- It helps maintain consistent calculations and validation rules.
+- It reduces repeated code in different applications.
+- It protects data integrity by validating information before changes are saved.
+- Different applications can use the same database procedures and functions.
+- It makes the system easier to maintain because important business rules are managed centrally.
+
+### Question 2: How will the code keep working if the data type or size of a column changes?
+
+HarvestGuard will use %TYPE and %ROWTYPE declarations instead of unnecessarily repeating data types.
+
+- %TYPE allows a variable or parameter to inherit the data type of an existing table column.
+- %ROWTYPE allows a variable to represent the structure of an entire table row.
+
+
+If the column's data type or size changes, the declaration can automatically follow the column definition when the PL/SQL code is recompiled.
+
+This approach reduces maintenance work and makes the code more flexible.
+
+### Question 3: Which values may change in the future, and how will hardcoding be avoided?
+
+Some values in HarvestGuard may change as the business requirements develop.
+
+| Value that may change | How the system will handle it |
+|---|---|
+| Loss-stage names and identifiers | Retrieve them from the LOSS_STAGE table instead of assuming fixed identifiers. |
+| Crop names | Retrieve crop information from the CROP table. |
+| Crop categories | Retrieve category information from the CROP_CATEGORY table. |
+| Harvest quantities | Read the values from the relevant harvest records. |
+| Recorded loss quantities | Retrieve the values from the LOSS_RECORD table. |
+| High-loss warning thresholds | Store configurable thresholds in a configuration table if the project requires them in the future. |
+
+The system will use database tables and queries to retrieve changing values rather than unnecessarily writing fixed values directly into the PL/SQL code.
+
+This makes HarvestGuard easier to update when new crops, loss stages, or business rules are introduced.
+
+### Question 4: Which Oracle errors can each subprogram raise, and how will they be translated into user-friendly messages?
+
+Errors may occur when users enter invalid information, request records that do not exist, or attempt to create duplicate records.
+
+The system will use exception handling to prevent technical error messages from being the only feedback provided to users.
+
+| Oracle error or exception | Possible situation in HarvestGuard | User-friendly message |
+|---|---|---|
+| NO_DATA_FOUND | A requested farmer, crop, or loss record does not exist. | The requested record could not be found. |
+| TOO_MANY_ROWS | A query expected one record but returned more than one. | The requested information is not unique. |
+| DUP_VAL_ON_INDEX | A duplicate loss-stage record is inserted for the same farmer-crop relationship. | A loss record for this crop and stage already exists. |
+| ORA-02291 | A record references a parent record that does not exist. | The selected farmer, crop, or loss stage is invalid. |
+| ORA-02290 | A value violates a database check constraint. | The entered value does not meet the required rules. |
+| User-defined exception | A negative or missing loss quantity is submitted. | Please enter a valid loss quantity. |
+
+Each procedure, function, and other PL/SQL subprogram will include appropriate exception handling.
+
+For business-rule violations, the system can use RAISE_APPLICATION_ERROR to return meaningful messages.
+
+### Question 5: Where should COMMIT happen: inside a procedure or in the calling program? Why?
+
+In HarvestGuard, transaction control should generally be managed by the calling program rather than automatically committing inside every procedure.
+
+This allows the calling program to decide whether a group of database operations should be saved or cancelled.
+
+The following transaction commands will be used:
+
+| Command | Purpose |
+|---|---|
+| COMMIT| Permanently saves the changes made during a transaction. |
+| ROLLBACK | Cancels uncommitted changes. |
+| SAVEPOINT | Creates a point within a transaction to which the system can roll back. |
+
+
+The test will demonstrate that an unsuccessful or unwanted operation can be reversed without leaving unintended changes in the database.
+
+This approach gives the application better control over data consistency and prevents procedures from committing changes too early.
+
+### Question 6: What does each window-function result tell the business, and what decision can be made?
+
+Window functions will help HarvestGuard analyse crop losses and identify patterns that may require attention.
+
+The following analyses are planned:
+
+| Window function | Business question | Business decision |
+|---|---|---|
+| `RANK()` | Which crops have the highest total recorded losses? | Identify crops that require more attention and improved handling. |
+| `DENSE_RANK()` | Which farmers have the highest recorded losses? | Identify farmers who may need additional support or training. |
+| `LAG()` | How does the loss quantity at one stage compare with the previous stage? | Identify stages where losses increase and investigate possible causes. |
+| `SUM() OVER()` | What is the running total of losses across the post-harvest stages? | Understand how recorded losses accumulate throughout the process. |
+| `AVG() OVER()` | How does a farmer's recorded loss compare with the average loss for the same crop? | Identify records that are above the crop's average loss level for further investigation. |
+
+These analyses will help managers identify important loss patterns, compare performance, and make better decisions about reducing post-harvest losses.
+
+### Question 7: How will you prove that every database object compiled without errors?
+
+HarvestGuard will use Oracle data dictionary views to check the compilation status of its PL/SQL objects.
+
+The USER_OBJECTS view will show whether procedures, functions, packages, and package bodies are valid.
+
+**Query to check compilation status:**
+
+sql
+SELECT
+    OBJECT_NAME,
+    OBJECT_TYPE,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_TYPE IN (
+    'PROCEDURE',
+    'FUNCTION',
+    'PACKAGE',
+    'PACKAGE BODY'
+)
+ORDER BY OBJECT_TYPE, OBJECT_NAME;
+
+
+Objects with a status of `VALID` have compiled successfully.
+
+The `USER_ERRORS` view will be used to identify compilation errors.
+
+**Query to check compilation errors:**
+
+sql
+SELECT
+    NAME,
+    TYPE,
+    LINE,
+    POSITION,
+    TEXT
+FROM USER_ERRORS
+ORDER BY NAME, SEQUENCE;
+
+If the query returns no rows, there are no compilation errors recorded for the current user's objects.
+
+In addition, each procedure and function will be tested using normal, edge-case, and invalid inputs. Screenshots of the compilation checks and test results will be saved in the project's `screenshots/` folder.
+
+### Question 8: What naming convention will be used for procedures, functions, packages, cursors, exceptions, parameters, and variables? Why?
+
+HarvestGuard will use a consistent naming convention to make the PL/SQL code easier to read, understand, and maintain.
+
+| Database object or identifier | Naming convention | Example |
+|---|---|---|
+| Procedures | `PR_` | `PR_ADD_LOSS_RECORD` |
+| Functions | `FN_` | `FN_TOTAL_CROP_LOSS` |
+| Packages | `PKG_` | `PKG_HARVESTGUARD` |
+| Cursors | `CUR_` | `CUR_LOSS_RECORDS` |
+| Exceptions | `EX_` | `EX_INVALID_QUANTITY` |
+| Parameters | `P_` | `P_LOST_KG` |
+| Variables | `V_` | `V_TOTAL_LOSS` |
+| Constants | `C_` | `C_MAX_LOSS` |
+
+Using these naming conventions will help distinguish different PL/SQL objects and identifiers. It will also improve readability and make future maintenance easier.
+
+
+## 3. Planned PL/SQL Components
+
+The following table summarises the main components that will be developed in Phase V.
+
+| Component | Minimum planned quantity | Purpose |
+|---|---:|---|
+| Procedures | 4 | Insert, update, correct, and delete loss or harvest records. |
+| Functions | 4 | Calculate losses, percentages, harvest totals, and farmer crop counts. |
+| Package | 1 | Group related HarvestGuard procedures and functions. |
+| Explicit cursor | 1 | Process multiple loss records and demonstrate cursor-based processing. |
+| Window-function analyses | 5 | Analyse rankings, comparisons, averages, and running totals. |
+| Exception handling | Every subprogram | Handle errors and provide meaningful messages. |
+| Transaction tests | As required | Demonstrate `COMMIT`, `ROLLBACK`, and `SAVEPOINT`. |
+
+The planned procedure parameters will demonstrate the three parameter modes required in PL/SQL:
+
+| Parameter mode | Planned use |
+|---|---|
+| `IN` | Supplies information to a procedure, such as a farmer-crop ID or loss-stage ID. |
+| `OUT` | Returns information from a procedure, such as an updated quantity or operation result. |
+| `IN OUT` | Receives a value and returns its updated value, such as a corrected loss quantity. |
+
+The final procedure and function definitions will use the actual column definitions in the Phase IV database.
+
+## 4. Package Design
+
+A package named `PKG_HARVESTGUARD` will be developed to group related procedures and functions.
+
+The package will contain:
+
+- Public procedures for managing harvest and loss records.
+- Public functions for calculating and retrieving information.
+- A private subprogram for internal validation or supporting calculations.
+
+The private subprogram will only be accessible inside the package body. This helps keep internal operations separate from the functions and procedures that other database users need to call.
+
+## 5. Explicit Cursor and Bulk Processing
+
+An explicit cursor will be used to retrieve and process multiple loss records.
+
+The cursor will help demonstrate how HarvestGuard can examine records individually and perform required processing.
+
+Bulk processing techniques such as `BULK COLLECT` and `FORALL` will also be considered where appropriate.
+
+Bulk processing can be faster than processing records one at a time because it reduces communication between the PL/SQL engine and the SQL engine, especially when handling large numbers of records.
+
+## 6. Testing Strategy
+
+Every procedure and function will be tested to confirm that it behaves correctly.
+
+The tests will cover three main situations:
+
+| Test category | Description | Expected result |
+|---|---|---|
+| Normal input | Valid values are supplied. | The operation completes successfully and produces the expected result. |
+| Edge case | Values such as zero quantities, missing optional values, or boundary values are tested. | The system handles the values according to the defined business rules. |
+| Invalid input | Invalid identifiers, negative quantities, or duplicate records are supplied. | The system rejects the invalid operation and displays an appropriate error message. |
+
+The expected results will be compared with the actual results to confirm that the code works correctly.
+
+A transaction rollback test will also be performed to prove that unsuccessful or unwanted changes do not remain in the database.
+
+All tests will use appropriate test records and controlled transactions to avoid unintentionally changing valid project data.
+
+
+Each SQL script will begin with a comment header containing the student's name, student ID, group, and project name.
+
+## 8. Conclusion
+
+Phase V will transform the HarvestGuard database from a collection of related tables into a system with reusable business logic and analytical capabilities.
+
+Through procedures, functions, packages, cursors, window functions, exception handling, and transaction management, the project will support accurate loss recording, reliable calculations, and meaningful analysis.
+
+The implementation will be tested to ensure that the database objects compile correctly, invalid data is handled appropriately, and transactions protect the integrity of HarvestGuard's records.
+
+This phase will provide a strong foundation for managing and analysing post-harvest crop losses using Oracle PL/SQL.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
