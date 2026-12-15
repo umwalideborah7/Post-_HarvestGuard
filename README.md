@@ -28,7 +28,185 @@ The system uses agricultural production data from Rwanda to establish a structur
 - Improve data retrieval through indexes and views.
 - Establish a reliable database foundation for further PL/SQL development.
 
----
+
+## Phase II – Data Sourcing, Normalization and Logical Design
+
+This section describes the raw data, its quality, and how it was normalized into Third Normal Form (3NF). Full details are in the files listed at the end of the section.
+
+### 1. Dataset
+
+| Item | Detail |
+|---|---|
+| Source | National Institute of Statistics of Rwanda (NISR), Ministry of Finance and Economic Planning |
+| Survey | Rwanda Seasonal Agricultural Survey 2024 (Survey ID: RWA-NISR-SAS-2024-v01) |
+| Source link | https://microdata.statistics.gov.rw/index.php/catalog/113 |
+| File used | Rwa_raw_SeasonA2024_Production (page: https://microdata.statistics.gov.rw/index.php/catalog/113/datafile/F3) |
+| Version | Version 0.1, edited anonymized dataset for public use (as described in the NISR catalog) |
+| Licence | **** |
+| Format | Plain text, tab-separated, values in quotes, file extension .csv (same data also available as .dta and .sav) |
+| Size | 39,330 records, 95 columns; file size 19.2 MB (.csv) |
+| Date collected | **. Survey interviews for this file were done between 14 January 2024 and 23 March 2024 |
+| Coverage | All 30 districts and 5 provinces of Rwanda; 1,545 distinct survey segments; 79 crop names |
+
+### 2. Data quality report (counts only; nothing fixed in Phase II)
+
+**Duplicates and missing values**
+
+| Check | Count |
+|---|---|
+| Exact duplicate rows | 0 |
+| Duplicate rows on the key (segment, farmer, plot, crop) | 0 |
+| Harvest and all loss columns blank | 4,981 rows |
+| Gender blank | 794 rows |
+| Age blank | 794 rows |
+| Storage facility (`s2q37`) blank | 37,732 rows (only 1,598 filled) |
+
+**Spelling and format problems**
+
+| Check | Count |
+|---|---|
+| "Coperative" (should be "Cooperative") in the farmer-type labels | 794 rows |
+| Farmer-type labels with a double space or a trailing comma | 794 rows |
+| Stratum label "Agricultural land on hillside " with a trailing space | 32,374 rows |
+| Crop names with leading or trailing spaces | 88 rows |
+| "Other (specify)" crop labels written 7 different ways | 95 rows (free text filled in `s2q4_o` for 94) |
+| Storage facility holding a number (12, 13 or 14) instead of a label | 3 rows |
+| Crop name "Brocolli" (Broccoli) | 1 row |
+| Crop name "Artemesia" (Artemisia) | 1 row |
+| Crop name "Sun flower" (Sunflower) | 92 rows |
+| Crop name "Water melon" (Watermelon) | 2 rows |
+| Crop name "Jack Fruits" (Jackfruit) | 1 row |
+| Crop name "Levendine" (spelling to be checked) | 1 row |
+| Interview date `s5q12` stored as text (dd/mm/yyyy) | 39,330 rows |
+| Values in `s5q12` that are not a valid dd/mm/yyyy date | 2 rows |
+
+**Impossible, suspicious or conflicting values**
+
+| Check | Count |
+|---|---|
+| Age under 15 | 8 rows |
+| Age over 90 (maximum 104) | 139 rows |
+| Negative storage loss (`s2q47`) | 142 rows |
+| Plot area maximum 11,813,231 m² (median about 1,030 m²) | outlier to check |
+| Same farmer with different gender | 18 farmers |
+| Same farmer with different age | 68 farmers |
+| Same farmer with different answer to "did the farmer respond him/herself" | 54 farmers |
+| Same farmer and plot number with different plot area | 333 plots |
+| Total lost (`s2q39`) different from the sum of the 10 stage columns | 8,069 rows |
+| Sum of the 10 stage losses larger than harvest `s2q21` | 1,311 rows |
+| Sum of the 10 stage losses larger than harvest `s2q22` | 223 rows |
+| `s2q22` larger than `s2q21` (never smaller) | 21,447 of 34,349 answered rows |
+| Loss values that differ across plot rows of the same farmer and crop | 0 of 1,928 farmer-crop groups with more than one plot |
+
+### 3. Entities
+
+| Entity | Comes from | What one row represents |
+|---|---|---|
+| PROVINCE | `s1q1` | One province |
+| DISTRICT | `s1q2` | One district |
+| SEGMENT | `Segment_ID` | One survey area |
+| FARMER_TYPE | `s1q7` | One type of farmer |
+| STRATUM | `s1q3` | One land stratum |
+| FARMER | segment + `s1q4` + `s1q6` | One farmer (or large-scale farm) |
+| PLOT | farmer + `s2q1` | One plot of one farmer |
+| CROP_CATEGORY | `CropCategory` | One crop category |
+| CROP | `s2q4` | One crop |
+| PLOT_CROP | plot + crop | One crop grown on one plot (junction table) |
+| FARMER_CROP | farmer + crop | One crop of one farmer for the season (the harvest batch) |
+| STORAGE_FACILITY | `s2q37` | One type of storage facility |
+| LOSS_STAGE | the ten loss columns `s2q41` to `s2q50` | One loss cause or stage |
+| LOSS_RECORD | farmer-crop + loss stage | Kg lost for one farmer's crop at one loss stage |
+
+### 4. Normalization steps
+
+| Form | What changed | Dependency removed |
+|---|---|---|
+| UNF | One wide row per crop on a plot, with ten loss columns side by side | None yet. Problems: repeating group of loss columns, repeated farmer and location facts |
+| 1NF | The ten loss columns became ten rows (one per loss type); one value per cell | **Repeating group** |
+| 2NF | Farmer facts, plot facts, crop facts, plot harvest, farmer-crop totals, losses and loss descriptions moved to their own tables | **Partial dependencies** (columns that depended on only part of the key) |
+| 3NF | Segment, district, province, crop category, farmer type, stratum, storage facility and loss stage became separate tables | **Transitive dependencies** (for example district to province, crop to category) |
+
+### 5. Final 3NF tables
+
+| Table | Primary key | Foreign keys | Other columns |
+|---|---|---|---|
+| PROVINCE | province_id | | province_name |
+| DISTRICT | district_id | province_id | district_name |
+| SEGMENT | segment_id (the survey `Segment_ID`) | district_id | |
+| FARMER_TYPE | farmer_type_id | | label |
+| STRATUM | stratum_id | | label |
+| FARMER | farmer_id | segment_id, farmer_type_id, stratum_id | segment_farmer_no (`s1q4`), farmer_no (`s1q6`), gender, age |
+| PLOT | plot_id | farmer_id | plot_no, area_sqm, interview_date |
+| CROP_CATEGORY | category_id | | category_name |
+| CROP | crop_id | category_id | crop_name |
+| PLOT_CROP | plot_id + crop_id | plot_id, crop_id | harvest_kg |
+| FARMER_CROP | farmer_crop_id (or farmer_id + crop_id) | farmer_id, crop_id, storage_facility_id | total_harvest_kg, reported_total_lost_kg |
+| STORAGE_FACILITY | storage_facility_id | | label |
+| LOSS_STAGE | loss_stage_id | | loss_code, description |
+| LOSS_RECORD | farmer_crop_id + loss_stage_id | farmer_crop_id, loss_stage_id | lost_kg |
+
+### 6. Relationships
+
+| Parent (one side) | Child (many side) | Cardinality | Optionality (plain words) |
+|---|---|---|---|
+| PROVINCE | DISTRICT | 1 to many | A province has one or more districts; a district belongs to exactly one province |
+| DISTRICT | SEGMENT | 1 to many | A district has one or more segments; a segment is in exactly one district |
+| SEGMENT | FARMER | 1 to many | A segment has one or more farmers; a farmer belongs to exactly one segment |
+| FARMER_TYPE | FARMER | 1 to many | A type can have zero or more farmers; a farmer has exactly one type |
+| STRATUM | FARMER | 1 to many | A stratum can have zero or more farmers; a farmer has exactly one stratum |
+| FARMER | PLOT | 1 to many | A farmer has one or more plots; a plot belongs to exactly one farmer |
+| FARMER | FARMER_CROP | 1 to many | A farmer has one or more crop records; a crop record belongs to exactly one farmer |
+| CROP_CATEGORY | CROP | 1 to many | A category has one or more crops; a crop is in exactly one category |
+| CROP | FARMER_CROP | 1 to many | A crop can have zero or more farmer records; a record is for exactly one crop |
+| STORAGE_FACILITY | FARMER_CROP | 1 to many | A facility type can have zero or more crop records; a crop record has zero or one facility type |
+| PLOT | PLOT_CROP | 1 to many | A plot holds one or more crops; each row belongs to exactly one plot |
+| CROP | PLOT_CROP | 1 to many | A crop can be on zero or more plots; each row is for exactly one crop |
+| FARMER_CROP | LOSS_RECORD | 1 to many | A crop record has zero or more loss records (up to 10); a loss record belongs to exactly one crop record |
+| LOSS_STAGE | LOSS_RECORD | 1 to many | A loss stage can have zero or more loss records; a loss record has exactly one stage |
+
+**Many-to-many:** PLOT and CROP are linked through PLOT_CROP.
+
+### 7. Logical ERD
+
+<img width="4246" height="1438" alt="erd png" src="https://github.com/user-attachments/assets/65f13516-fe7b-495c-8e8e-3f68d8e197dc" />
+
+
+### 8. Field mapping summary
+
+All 95 raw columns of the Production file were checked: **29 are mapped to the target tables and 66 are dropped** with a reason (see `docs/design/field_mapping.md`). The mapped columns are:
+
+| # | Raw column | Meaning | Target (table.column) | Conversion or cleaning |
+|---|---|---|---|---|
+| 1 | `Segment_ID` | IDQUEST | SEGMENT.segment_id | Number to NUMBER. Also the key of the survey segment. |
+| 2 | `s1q1` | 1.1 Province | PROVINCE.province_name | Short labels (East, South, West, North, Kigali). Decide whether to keep or map to official names. |
+| 3 | `s1q2` | 1.2 District name & code | DISTRICT.district_name | Text; trim spaces. 30 districts, each in one province. |
+| 4 | `s1q3` | 1.3 Stratum | STRATUM.label | Trim the trailing space ("Agricultural land on hillside ", 32,374 rows). |
+| 5 | `s1q4` | Q1.4.Segment/LSF Number | FARMER.segment_farmer_no | Number to NUMBER. Part of the farmer key. |
+| 6 | `s1q6` | 1.6 Farmer ID/LSF ID | FARMER.farmer_no | Number to NUMBER. Part of the farmer key (survey number 1 to 77, not a national ID). |
+| 7 | `s1q7` | 1.7 Farmer/LSF type | FARMER_TYPE.label | Fix "Coperative", double space and trailing comma (794 rows). |
+| 8 | `s1q8` | 1.8 Gender | FARMER.gender | Text. 794 blanks stay NULL; 18 farmers have conflicting values to resolve. |
+| 9 | `s1q9` | 1.9 Age | FARMER.age | Decimal to whole NUMBER. 794 blanks; check 8 values under 15 and 139 over 90; 68 farmers have conflicting values. |
+| 11 | `s2q1` | 2.1 Plot No | PLOT.plot_no | Number to NUMBER. |
+| 12 | `s2q2` | 2.2 Plot area(sqm) | PLOT.area_sqm | NUMBER. 333 plots have conflicting areas; check the 11,813,231 m2 outlier. |
+| 14 | `s2q4` | Q.2.4 Crop name | CROP.crop_name | Trim 88 rows with spaces; fix spellings (Brocolli, Artemesia, Sun flower, Water melon, Jack Fruits, Levendine); for "Other (specify)" labels use `s2q4_o`. |
+| 15 | `s2q4_o` | Q.2.4 Crop name(specify) | CROP.crop_name | Free text that replaces the "Other (specify)" label (95 rows, 94 filled). |
+| 16 | `CropCategory` | Q.2.4 Crop name | CROP_CATEGORY.category_name | Text; 21 values. |
+| 39 | `s2q21` | Q.2.21 Total quantity of harvest for this season (in Kg) | PLOT_CROP.harvest_kg | Decimal to NUMBER. 4,981 blanks stay NULL. |
+| 40 | `s2q22` | Q.2.22 Total quantity of harvest for this crop during the current season (Kg) | FARMER_CROP.total_harvest_kg | Decimal to NUMBER. Repeats across a farmer's plot rows, so load it once per farmer and crop. |
+| 60 | `s2q37` | Q.2.37 What is the storage facility used during this agricultural season? | STORAGE_FACILITY.label (via FARMER_CROP.storage_facility_id) | 37,732 blanks stay NULL. 3 rows hold the numeric codes 12, 13 and 14 instead of a label: check them. |
+| 62 | `s2q39` | Q.2.39 Qty of this crop what is the quantity that has been lost? | FARMER_CROP.reported_total_lost_kg | Decimal to NUMBER. Does not equal the sum of the stage losses in 8,069 rows; stored as reported. |
+| 64 | `s2q41` | Q.2.41 Qty of crop stollen at farm level? (kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q41) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 65 | `s2q42` | Q.2.42 Qty of crop damaged by insects or pests at farm level? (kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q42) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 66 | `s2q43` | Q.2.43 Qty of crop lost due to birds or other animals? (kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q43) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 67 | `s2q44` | Q.2.44 Qty of crops stalks fallen to the ground? (kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q44) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 68 | `s2q45` | Q.2.45 Qty of crop lost during harvesting procedures? (kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q45) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 69 | `s2q46` | Q.2.46 Qty of crop production lost in the transport of produce?(kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q46) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 70 | `s2q47` | Q.2.47 Qty of crop production lost during storage procedures? | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q47) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). 142 negative values to check. |
+| 71 | `s2q48` | Q.2.48 Qty lost during harvest processing? (kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q48) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 72 | `s2q49` | Q.2.49 Qty of harvest lost during packaging? (kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q49) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 73 | `s2q50` | Q.2.50 Qty of harvest lost at sales? (kg) | LOSS_RECORD.lost_kg + LOSS_STAGE (s2q50) | Decimal to NUMBER. Unpivoted: this column becomes one row per farmer and crop in LOSS_RECORD (lost_kg); loss_code and description go to LOSS_STAGE. Load once per farmer and crop (values repeat across plots). |
+| 94 | `s5q12` | Q.5.12.Date of interview | PLOT.interview_date | Text dd/mm/yyyy to DATE. 2 values are not valid dates. The date is constant per plot. |
+
 
 ## 2. Phase III – Database Creation
 
