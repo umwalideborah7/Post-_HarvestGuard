@@ -437,7 +437,7 @@ HarvestGuard will use a consistent naming convention to make the PL/SQL code eas
 
 | Database object or identifier | Naming convention | Example |
 |---|---|---|
-| Procedures | `PR_` | `PR_ADD_LOSS_RECORD` |
+| Procedures | PR_ | PR_ADD_LOSS_RECORD |
 | Functions | `FN_` | `FN_TOTAL_CROP_LOSS` |
 | Packages | `PKG_` | `PKG_HARVESTGUARD` |
 | Cursors | `CUR_` | `CUR_LOSS_RECORDS` |
@@ -494,6 +494,8 @@ The cursor will help demonstrate how HarvestGuard can examine records individual
 Bulk processing techniques such as `BULK COLLECT` and `FORALL` will also be considered where appropriate.
 
 Bulk processing can be faster than processing records one at a time because it reduces communication between the PL/SQL engine and the SQL engine, especially when handling large numbers of records.
+<img width="347" height="194" alt="Explicity cursor" src="https://github.com/user-attachments/assets/fd310c3a-3c22-46e5-9aaf-e4c9aa944f88" />
+<img width="246" height="101" alt="BULK COLLECT execution" src="https://github.com/user-attachments/assets/31d6a2a7-d621-4196-b12b-ed5be8858f15" />
 
 ## 6. Testing Strategy
 
@@ -525,23 +527,251 @@ Through procedures, functions, packages, cursors, window functions, exception ha
 The implementation will be tested to ensure that the database objects compile correctly, invalid data is handled appropriately, and transactions protect the integrity of HarvestGuard's records.
 
 This phase will provide a strong foundation for managing and analysing post-harvest crop losses using Oracle PL/SQL.
+<img width="139" height="111" alt="Transaction control 2" src="https://github.com/user-attachments/assets/e6e38c40-5ded-465a-88fd-d05b4d092b7b" />
+<img width="139" height="111" alt="Transaction control 2" src="https://github.com/user-attachments/assets/b18ee857-1fe1-46b3-a238-463e43c9a3ae" />
+<img width="344" height="313" alt="UPDATE AND DELECT" src="https://github.com/user-attachments/assets/87b531a3-85e3-4cbc-b9b0-47ffefbf56eb" />
+<img width="256" height="307" alt="Package specification and body" src="https://github.com/user-attachments/assets/7d238dea-6d57-4de7-baa0-c76f1054441a" />
+<img width="341" height="301" alt="func_proc parameters" src="https://github.com/user-attachments/assets/37384432-04ef-4fe8-905c-1ce59a5fb5d2" />
+<img width="310" height="118" alt="func and valid " src="https://github.com/user-attachments/assets/1968e30a-a8d3-4cb2-8d9e-0e6e4039373a" />
+<img width="197" height="114" alt="database integrity" src="https://github.com/user-attachments/assets/a3d357e9-9cd7-4c5a-ac62-c5f77cc55c03" />
 
 
+Phase VI
+
+## 1. Introduction
+
+Phase 6 focuses on advanced PL/SQL programming, database auditing, transaction monitoring, and security in the HarvestGuard database system.
+
+The main objective is to restrict database modification operations according to working days and public holidays, record all modification attempts, analyze SQL transaction performance, and implement database access control.
+
+The restrictions apply to important HarvestGuard tables involved in managing farmers, crops, storage facilities, and post-harvest losses.
+
+## 2. Database Tables
+
+### 2.1 HOLIDAYS Table
+
+The `HOLIDAYS` table stores public holiday information used by the date restriction function.
+
+| Column Name | Data Type | Description |
+|---|---|---|
+| HOLIDAY_ID | NUMBER | Unique holiday identifier |
+| HOLIDAY_NAME | VARCHAR2(100) | Name of the public holiday |
+| HOLIDAY_DATE | DATE | Date of the public holiday |
+
+Example registered holiday:
+
+| HOLIDAY_ID | HOLIDAY_NAME | HOLIDAY_DATE |
+|---|---|---|
+| 1 | New Year's Day | 01-JAN-2027 |
+
+### 2.2 HG_AUDIT_LOG Table
+
+The `HG_AUDIT_LOG` table stores information about database modification attempts.
+
+| Column Name | Description |
+|---|---|
+| AUDIT_ID | Unique audit record identifier |
+| USERNAME | User who performed the operation |
+| ACTION_DATE | Date and time of the operation |
+| TABLE_NAME | Name of the affected table |
+| OPERATION | INSERT, UPDATE, or DELETE |
+| RESULT | ALLOWED or DENIED |
+
+## 3. Date Restriction Function
+
+The function `FN_CHECK_HG_RESTRICTION` checks whether a specified date is a weekday, weekend, or registered public holiday.
+
+It returns one of the following classifications:
+
+- `WEEKDAY`
+- `WEEKEND`
+- `UPCOMING_HOLIDAY`
+
+The function is called by database triggers to determine whether an operation should be allowed or rejected.
+
+### 3.1 Function Testing
+
+| Test Date | Description | Expected Result | Actual Result |
+|---|---|---|---|
+| 15-DEC-2026 | Tuesday | WEEKDAY | WEEKDAY |
+| 01-JAN-2027 | New Year's Day | UPCOMING_HOLIDAY | UPCOMING_HOLIDAY |
+| 02-JAN-2027 | Saturday | WEEKEND | WEEKEND |
+
+The results confirmed that the function correctly identifies the tested weekdays, weekends, and registered public holidays.
+
+## 4. Triggers Implementation
+
+Three production triggers were implemented to enforce the date restrictions on important HarvestGuard tables.
+
+### 4.1 Implemented Triggers
+
+| Trigger Name | Table Name | Trigger Type | Purpose |
+|---|---|---|---|
+| TRG_HG_FARMER_CROP_CHECK | FARMER_CROP | Simple Trigger | Controls INSERT, UPDATE, and DELETE operations |
+| TRG_HG_STORAGE_FACILITY_CHECK | STORAGE_FACILITY | Simple Trigger | Controls INSERT, UPDATE, and DELETE operations |
+| TRG_HG_LOSS_RECORD_AUDIT | LOSS_RECORD | Compound Trigger | Controls modifications and records audit results |
+
+The triggers call `FN_CHECK_HG_RESTRICTION` before allowing or rejecting modification operations.
+
+Operations on weekdays and registered public holidays are rejected, while weekend operations are permitted.
+
+### 4.2 Compound Trigger
+
+The compound trigger `TRG_HG_LOSS_RECORD_AUDIT` was implemented on the `LOSS_RECORD` table.
+
+It handles INSERT, UPDATE, and DELETE operations and records whether each operation is allowed or denied.
+
+A compound trigger combines related trigger processing in one trigger structure.
+
+## 5. Auditing Implementation
+
+### 5.1 Audit Procedure
+
+The procedure `PR_LOG_HG_ATTEMPT` records every database modification attempt in the `HG_AUDIT_LOG` table.
+
+It uses an autonomous transaction:
+
+PRAGMA AUTONOMOUS_TRANSACTION;
 
 
+This allows the audit record to be committed independently of the main transaction.
+
+Therefore, even when an operation is rejected and the original transaction fails, the audit record can still be saved.
+
+### 5.2 Audit Testing Results
+
+| Audit ID | Table Name | Operation | Result |
+|---|---|---|---|
+| 23 | LOSS_RECORD | UPDATE | DENIED |
+| 24 | LOSS_RECORD | DELETE | DENIED |
+| 25 | HG_RESTRICTION_TEST | INSERT | ALLOWED |
+| 26 | HG_RESTRICTION_TEST | INSERT | DENIED |
+
+The audit results demonstrate that both successful and rejected operations were recorded.
+
+## 6. Testing and Validation
+
+### 6.1 Production Trigger Tests
+
+The production triggers were tested on a weekday to confirm that restricted operations were rejected.
+
+| Table Name | Operation | Test Condition | Result |
+|---|---|---|---|
+| LOSS_RECORD | INSERT | Weekday | DENIED |
+| LOSS_RECORD | UPDATE | Weekday | DENIED |
+| LOSS_RECORD | DELETE | Weekday | DENIED |
+| FARMER_CROP | UPDATE | Weekday | DENIED |
+| STORAGE_FACILITY | UPDATE | Weekday | DENIED |
+
+The rejected operations returned the custom error `ORA-20020`, confirming that the restrictions were enforced.
+
+### 6.2 Weekend and Public Holiday Tests
+
+An isolated test table and temporary test trigger were used to test weekend and public holiday behavior without changing the production triggers or the computer's system date.
+
+| Test Date | Condition | Expected Result | Actual Result |
+|---|---|---|---|
+| 02-JAN-2027 | Weekend | ALLOWED | ALLOWED |
+| 01-JAN-2027 | Public Holiday | DENIED | DENIED |
+
+The weekend operation was successful, while the public holiday operation was rejected.
+
+The temporary testing objects were removed after testing. The audit records were retained as evidence.
+
+## 7. SQL Trace and TKPROF Performance Analysis
+
+SQL Trace was enabled to collect performance information for two database transactions. The generated trace files were processed using Oracle TKPROF.
+
+### 7.1 Transaction 1
+
+The first transaction retrieves the number of loss records and total lost quantity for each loss stage.
 
 
+SELECT LOSS_STAGE_ID,
+       COUNT(*) AS TOTAL_RECORDS,
+       SUM(LOST_KG) AS TOTAL_LOST_KG
+FROM LOSS_RECORD
+GROUP BY LOSS_STAGE_ID
+ORDER BY LOSS_STAGE_ID;
 
 
+### 7.2 Transaction 2
+
+The second transaction joins `LOSS_RECORD` and `LOSS_STAGE` to retrieve loss statistics using stage descriptions.
 
 
+SELECT LS.DESCRIPTION,
+       COUNT(*) AS TOTAL_RECORDS,
+       SUM(LR.LOST_KG) AS TOTAL_LOST_KG,
+       AVG(LR.LOST_KG) AS AVERAGE_LOSS_KG
+FROM LOSS_RECORD LR
+JOIN LOSS_STAGE LS
+    ON LR.LOSS_STAGE_ID = LS.LOSS_STAGE_ID
+GROUP BY LS.DESCRIPTION
+ORDER BY LS.DESCRIPTION;
 
+### 7.3 TKPROF Results Comparison
 
+| Performance Metric | Transaction 1 | Transaction 2 |
+|---|---:|---:|
+| Parse Count | 1 | 1 |
+| Execute Count | 1 | 1 |
+| Fetch Count | 1 | 1 |
+| CPU Time | 0.00 | 0.01 |
+| Elapsed Time | 0.00 | 0.00 |
+| Physical Reads (Disk) | 0 | 0 |
+| Consistent Gets | 15 | 21 |
+| Rows Returned | 5 | 5 |
 
+### 7.4 Performance Analysis
 
+Transaction 1 required 15 consistent gets, while Transaction 2 required 21 consistent gets.
 
+Transaction 2 also used slightly more CPU time because it performed a join between two tables.
 
+Both transactions returned five rows, and their elapsed times were displayed as 0.00 seconds.
 
+Based on these results, Transaction 1 required fewer consistent reads. However, these measurements represent individual executions and should not be considered a general performance benchmark.
+
+## 8. Security and Access Control
+
+A database role named `HG_EMPLOYEE_ROLE` was created to control employee access to HarvestGuard information.
+
+The role was granted SELECT privileges on approved reporting views instead of direct access to the underlying tables.
+
+### 8.1 Employee Role Privileges
+
+| Role Name | Privilege | Database Object |
+|---|---|---|
+| HG_EMPLOYEE_ROLE | SELECT | VW_CROP_READ_ONLY |
+| HG_EMPLOYEE_ROLE | SELECT | VW_FARMER_PLOT_REPORT |
+| HG_EMPLOYEE_ROLE | SELECT | VW_FARMER_PLOT_SUMMARY |
+
+This approach supports controlled, read-only access to selected HarvestGuard information.
+
+### 8.2 Additional Security Evidence
+
+The following evidence must be included before final submission:
+
+- Employee account role assignment.
+- Unauthorized user access rejection.
+- SQL injection test results.
+
+## 9. Conclusion
+
+Phase 6 introduced advanced programming, auditing, transaction monitoring, and access control into the HarvestGuard database system.
+
+The implementation included the `HOLIDAYS` and `HG_AUDIT_LOG` tables, the date restriction function, simple triggers, a compound trigger, and an autonomous audit procedure.
+
+Testing confirmed that restricted weekday and public holiday operations were rejected, weekend operations were allowed, and both allowed and denied attempts could be recorded.
+
+SQL Trace and TKPROF were also used to compare the performance of two database transactions.
+
+Overall, Phase 6 improved the reliability, monitoring, and security of the HarvestGuard database system.
+<img width="268" height="194" alt="Validation of proc_func" src="https://github.com/user-attachments/assets/0b8bc9ce-db91-4db5-9f0c-6864dc9c03a9" />
+<img width="344" height="313" alt="UPDATE AND DELECT" src="https://github.com/user-attachments/assets/261bff22-f0d6-432e-b336-32b9bbc0366b" />
+<img width="121" height="63" alt="Transaction control 1" src="https://github.com/user-attachments/assets/bb349a9e-433a-4c8c-81eb-e17d7c99259f" />
+<img width="139" height="111" alt="Transaction control 2" src="https://github.com/user-attachments/assets/763c9f2f-81ef-427b-83db-65202d6250ff" />
 
 
 
