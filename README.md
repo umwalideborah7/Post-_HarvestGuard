@@ -954,5 +954,343 @@ Overall, Phase 6 improved the reliability, monitoring, and security of the Harve
 
 
 
+# PHASE VII: DOCUMENTATION, INNOVATION AND FINAL PRESENTATION
+
+## 1. Introduction
+
+Phase VII is the final stage of the HarvestGuard project. It focuses on completing project documentation, implementing and documenting the innovation, presenting the data pipeline, demonstrating database security, evaluating database performance, and preparing the final project presentation.
+
+HarvestGuard is a Post-Harvest Loss Monitoring and Analytics System developed using Oracle Database 21c, PL/SQL, and Microsoft Power BI.
+
+The system monitors agricultural losses across five stages of the agricultural value chain:
+
+1. Transportation
+2. Storage
+3. Processing
+4. Packaging
+5. Sales
+
+The objective of this phase is to bring together the database implementation, business logic, security mechanisms, analytics, and documentation into a complete system ready for final demonstration and defense.
+
+---
+
+## 2. GitHub Repository Documentation
+
+The HarvestGuard project is maintained and documented in GitHub.
+
+**GitHub Repository:** 
+
+The repository contains the documentation and implementation materials developed throughout the project phases, including:
+
+- Project introduction and objectives.
+- Research and proposal documentation.
+- Business process documentation.
+- Database design and normalization.
+- Entity Relationship Diagram (ERD).
+- Data dictionary.
+- Database creation and setup scripts.
+- PL/SQL functions, procedures, packages, and triggers.
+- Testing and verification scripts.
+- SQL performance analysis reports.
+- Data pipeline documentation.
+- Power BI innovation documentation.
+- Final presentation materials.
+
+The repository provides a centralized location for accessing, reviewing, and understanding the HarvestGuard project implementation.
+
+---
+
+## 3. Innovation: Power BI Analytics Dashboard
+
+### 3.1 Description of the Innovation
+
+The innovation developed for HarvestGuard is an interactive agricultural loss analytics dashboard created using Microsoft Power BI and connected to Oracle Database 21c.
+
+The dashboard transforms agricultural loss information stored in Oracle into visual reports that are easier to understand and analyze.
+
+Oracle Database is responsible for storing, organizing, and validating agricultural information, while Power BI provides visual reporting and analytical capabilities.
+
+### 3.2 Oracle Database Integration
+
+The Power BI dashboard obtains information from analytical views created in Oracle Database.
+
+The main analytical views used include:
+
+- `VW_HG_ANALYTICS_DETAIL`
+- `VW_HG_LOSS_SUMMARY`
+
+These views provide structured information about:
+
+- Districts.
+- Crops.
+- Loss stages.
+- Harvest quantities.
+- Reported loss quantities.
+- Individual loss records.
+
+The Power BI connection uses **Import mode**. This means that information is imported from Oracle into Power BI, and the dashboard must be refreshed to obtain subsequent database changes.
+
+### 3.3 Dashboard Features
+
+The dashboard provides the following analytical features:
+
+| Dashboard Component | Description |
+|---|---|
+| KPI Cards | Summarize important agricultural information. |
+| Loss by Value-Chain Stage | Compare losses across transportation, storage, processing, packaging, and sales. |
+| Loss by District | Compare recorded agricultural losses across districts. |
+| Loss by Crop | Identify crops associated with higher reported loss quantities. |
+| Interactive Filters | Filter information by district, crop, and loss stage. |
+| Detailed Loss Records | Display individual loss records for further examination. |
+
+### 3.4 Importance of the Innovation
+
+The Power BI dashboard improves the presentation and interpretation of agricultural loss information.
+
+Instead of depending entirely on SQL query results, users can explore visual comparisons and detailed records through an interactive dashboard.
+
+It supports farmers, cooperatives, agricultural officers, and decision-makers by helping them identify recorded loss patterns and areas that may require attention.
+
+The dashboard is a decision-support tool. It does not physically prevent crops from spoiling or independently reduce agricultural losses.
+
+---
+
+## 4. Data Pipeline Documentation
+
+The data pipeline explains how agricultural information moves from the original dataset through data preparation and database implementation to the final analytical dashboard.
+
+The project uses the Rwanda SAS 2024 agricultural survey dataset as its data source.
+
+### 4.1 Data Pipeline Stages
+
+| Stage | Description |
+|---|---|
+| Data Source | Agricultural information obtained from the Rwanda SAS 2024 dataset. |
+| Data Quality Assessment | Examining source data for missing, inconsistent, or incorrectly formatted values. |
+| Data Preparation | Cleaning and preparing information before database loading. |
+| Database Design | Developing the relational database structure using normalization, an ERD, and a data dictionary. |
+| Database Implementation | Creating the required database objects in Oracle Database 21c. |
+| Data Loading | Loading prepared agricultural information into the HarvestGuard schema. |
+| Business Logic | Implementing validation rules and database operations using PL/SQL. |
+| Security and Auditing | Applying triggers, user privileges, restrictions, and audit logging. |
+| Analytics | Creating Oracle views for analytical reporting. |
+| Innovation | Connecting Oracle analytical views to Microsoft Power BI. |
+| Final Output | Presenting agricultural loss information through interactive visual reports. |
+
+### 4.2 Overall Data Flow
+
+The HarvestGuard data pipeline can be summarized as follows:
+
+**Rwanda SAS 2024 Dataset → Data Quality Assessment → Data Preparation → Oracle Database 21c → PL/SQL Business Logic → Security and Auditing → Oracle Analytical Views → Power BI Dashboard**
+
+The pipeline demonstrates how source agricultural information is transformed into structured database records and analytical reports.
+
+The data pipeline diagram is provided in the project documentation.
+
+---
+
+## 5. Database Security Demonstration
+
+Database security was implemented to control database operations, protect information, and maintain records of attempted activities.
+
+### 5.1 Operation Restrictions
+
+A restriction mechanism was implemented using the function `FN_CHECK_HG_RESTRICTION` and the database trigger `TRG_HG_LOSS_RECORD_AUDIT`.
+
+The function checks the date and identifies whether it falls on a weekday, weekend, or an upcoming public holiday.
+
+The trigger applies restrictions to INSERT, UPDATE, and DELETE operations on protected loss records.
+
+When a restricted operation is attempted, the database prevents the operation and returns an error message.
+
+### 5.2 Audit Logging
+
+The `HG_AUDIT_LOG` table records database operation attempts.
+
+The audit table stores the following information:
+
+- Username.
+- Action date and time.
+- Table name.
+- Operation performed.
+- Operation result.
+
+The operation results include `ALLOWED` and `DENIED`, making it possible to examine both permitted and rejected database activities.
+
+The procedure `PR_LOG_HG_ATTEMPT` supports the recording of these attempts.
+
+### 5.3 User Privileges
+
+A separate employee test account named `HG_EMPLOYEE_TEST` was used to demonstrate database access control.
+
+The employee account was granted access to selected reporting views instead of unrestricted direct access to protected tables.
+
+This demonstrates how database privileges can restrict users to the information and operations they are authorized to access.
+
+### 5.4 Security Test Results
+
+| Test Scenario | Observed Result |
+|---|---|
+| Restricted INSERT operation | Rejected and recorded as DENIED in the audit log. |
+| Restricted UPDATE operation | Rejected and recorded as DENIED in the audit log. |
+| Restricted DELETE operation | Rejected and recorded as DENIED in the audit log. |
+| Employee attempts direct access to a protected table | Access denied when the required privilege is not granted. |
+| Employee accesses an authorized reporting view | Access permitted when the required privilege is granted. |
+| Audit log examination | Shows usernames, dates, tables, operations, and results. |
+
+These tests demonstrate how HarvestGuard controls database operations and records attempted activities.
+
+---
+
+## 6. Testing and Performance Analysis
+
+Testing and verification were conducted to examine the behavior of database objects, business rules, security mechanisms, and analytical components.
+
+### 6.1 Functional Testing
+
+The project included testing of:
+
+- PL/SQL functions and procedures.
+- Package specifications and package bodies.
+- Loss-record validation.
+- Rejection of invalid loss quantities.
+- Database triggers.
+- Weekday and public holiday restrictions.
+- Audit logging of allowed and denied operations.
+- Employee user privileges.
+- Access to authorized reporting views.
+- Oracle analytical views used by Power BI.
+
+These tests helped identify implementation errors and verify the behavior of the main system components.
+
+### 6.2 SQL Performance Analysis Using SQL Trace and TKPROF
+
+SQL Trace and TKPROF were used to examine and compare the performance of two database transactions in HarvestGuard.
+
+The two transactions were analyzed using Oracle SQL Trace, and their trace information was processed using TKPROF to produce performance reports.
+
+The transactions examined were:
+
+**Transaction 1:** Grouping loss records according to their loss stages.
+
+**Transaction 2:** Joining loss records with the loss-stage table.
+
+The generated TKPROF reports were:
+
+- `HG_TXN1_CLEAN.prf`
+- `HG_TXN2_CLEAN.prf`
+
+### 6.3 Performance Comparison Results
+
+The following table presents the results obtained from the two TKPROF reports.
+
+| Performance Metric | Transaction 1 | Transaction 2 |
+|---|---:|---:|
+| Consistent Gets | 15 | 21 |
+| CPU Time (seconds) | 0.00 | 0.01 |
+| Elapsed Time (seconds) | 0.00 | 0.00 |
+| Rows Returned | 5 | 5 |
+
+The results show that Transaction 1 used fewer consistent gets than Transaction 2 in the tested execution.
+
+Both transactions returned five rows, and the reported CPU and elapsed times were very small.
+
+This analysis provided practical experience in examining SQL execution performance and understanding how different database operations use database resources.
+
+**Note:** The comparison represents the two tested transactions and should not be interpreted as proof that one query or the entire HarvestGuard system is always faster.
+
+---
+
+## 7. Challenges Encountered
+
+Several technical challenges were encountered during the development and completion of HarvestGuard.
+
+### 7.1 Data Quality Challenges
+
+Some source data contained missing values, inconsistent formats, and values requiring examination before database loading.
+
+**Approach:** Data quality checks and preparation were performed before loading the information into Oracle.
+
+### 7.2 Database Design and Data Loading
+
+Organizing agricultural survey information into related relational tables required careful mapping of source fields to database entities and relationships.
+
+**Approach:** A relational database structure was developed and supported by normalization, an ERD, and a data dictionary.
+
+### 7.3 PL/SQL Implementation
+
+Implementing procedures, functions, packages, and triggers involved resolving compilation errors, validation problems, and database operation issues.
+
+**Approach:** Database objects were tested and corrected individually before verifying their combined functionality.
+
+### 7.4 Security and Auditing
+
+Implementing operation restrictions while ensuring that rejected attempts were recorded required careful coordination between the restriction function, trigger, and audit logging procedure.
+
+**Approach:** The restriction and auditing mechanisms were implemented and tested together.
+
+### 7.5 Oracle and Power BI Integration
+
+Connecting Oracle Database to Power BI required configuring the database connection and selecting an appropriate data access mode.
+
+**Approach:** Analytical views were created in Oracle and used as the source for the Power BI dashboard. Import mode was used, meaning that dashboard data requires refreshing when database information changes.
+
+### 7.6 Performance Analysis
+
+Understanding SQL Trace output and generating readable performance reports using TKPROF required additional configuration and examination of Oracle trace files.
+
+**Approach:** SQL Trace was enabled for the tested transactions, and TKPROF was used to generate reports for comparison.
+
+---
+
+## 8. Future Improvements
+
+Although HarvestGuard provides a foundation for monitoring and analyzing post-harvest losses, several improvements could be introduced in future versions.
+
+1. **Automated Data Collection:** Integrate mobile data collection tools to simplify agricultural loss reporting.
+2. **Advanced Analytics:** Introduce predictive analytics to identify possible loss patterns and areas of concern.
+3. **Improved Dashboard Updates:** Improve the integration to allow more frequent updates of analytical information.
+4. **Geographical Analysis:** Introduce more detailed geographical visualizations and district-level mapping.
+5. **Notifications and Alerts:** Introduce notifications when reported losses exceed defined thresholds.
+6. **Dedicated User Interface:** Develop an application interface for farmers, cooperatives, and agricultural officers.
+7. **Data Quality Monitoring:** Introduce additional automated checks to improve the consistency and reliability of agricultural information.
+
+These improvements could extend the functionality and accessibility of HarvestGuard.
+
+---
+
+## 9. Final Presentation and System Demonstration
+
+The final presentation summarizes the problem, proposed solution, database design, business process, PL/SQL implementation, security mechanisms, innovation, results, challenges, and future improvements.
+
+The planned live demonstration includes:
+
+1. Opening the GitHub repository and explaining the project documentation.
+2. Connecting to the HarvestGuard Oracle database.
+3. Demonstrating selected PL/SQL functions and procedures.
+4. Demonstrating a restricted database operation.
+5. Examining the audit log to show how attempted operations are recorded.
+6. Demonstrating employee database privileges.
+7. Opening the Power BI dashboard and explaining its visualizations.
+8. Explaining the data pipeline and future improvements.
+
+The presentation and demonstration bring together the main components of the HarvestGuard system.
+
+---
+
+## 10. Conclusion
+
+Phase VII completes the documentation, innovation, security demonstration, performance analysis, and final presentation preparation for HarvestGuard.
+
+The project combines Oracle Database 21c and PL/SQL to organize agricultural information, validate loss records, implement business rules, and monitor database activities.
+
+Microsoft Power BI extends the system by transforming stored agricultural loss information into interactive visual reports.
+
+SQL Trace and TKPROF also provided an opportunity to examine and compare the resource usage of two database transactions.
+
+By monitoring losses across transportation, storage, processing, packaging, and sales, HarvestGuard provides structured information that can help farmers, cooperatives, agricultural officers, and other stakeholders identify areas requiring attention.
+
+The project demonstrates how relational database technologies, procedural SQL, database security, and data analytics can be integrated to support agricultural monitoring, reporting, and evidence-based decision-making.
+
 
 
