@@ -950,6 +950,10 @@ Overall, Phase 6 improved the reliability, monitoring, and security of the Harve
 <img width="344" height="313" alt="UPDATE AND DELECT" src="https://github.com/user-attachments/assets/261bff22-f0d6-432e-b336-32b9bbc0366b" />
 <img width="121" height="63" alt="Transaction control 1" src="https://github.com/user-attachments/assets/bb349a9e-433a-4c8c-81eb-e17d7c99259f" />
 <img width="139" height="111" alt="Transaction control 2" src="https://github.com/user-attachments/assets/763c9f2f-81ef-427b-83db-65202d6250ff" />
+<img width="227" height="191" alt="update and delect in verifying" src="https://github.com/user-attachments/assets/05ab5120-5aaa-4b60-855c-103395682211" />
+<img width="329" height="121" alt="injection proction" src="https://github.com/user-attachments/assets/d3bde3a7-0edd-4821-94f6-9dd22ca85af7" />
+<img width="165" height="118" alt="Authorized database access" src="https://github.com/user-attachments/assets/b07a5e2d-7d85-47ec-8ffd-c96427fc06df" />
+<img width="536" height="344" alt="audit log" src="https://github.com/user-attachments/assets/98c0e70c-ae0e-41b5-8f77-c7a43e64de9a" />
 
 
 
