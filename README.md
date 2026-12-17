@@ -238,10 +238,6 @@ The PDB provides the foundation for creating tables, defining relationships, loa
 
 ### 2.4 Phase III Evidence
 
-Screenshots and SQL scripts documenting the PDB creation and configuration are organized in the Phase III repository folder.
-
-The evidence should include:
-
 - PDB creation and configuration.
 - PDB open status and saved state.
 - Project administrator account and privileges.
@@ -434,7 +430,7 @@ All documented database objects, implementation details, and results should corr
 | **Project Name** | HarvestGuard |
 | **Student Name** | Umwali Deborah |
 | **Student ID** | 20252SEN361 |
-| **Group** | [Insert Group] |
+| **Group** | Group I|
 | **Course** | Database Development with PL/SQL |
 | **Phase** | Phase V – PL/SQL Development |
 | **Database** | Oracle Database 21c |
