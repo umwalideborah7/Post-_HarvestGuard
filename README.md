@@ -978,7 +978,7 @@ The objective of this phase is to bring together the database implementation, bu
 
 The HarvestGuard project is maintained and documented in GitHub.
 
-**GitHub Repository:** 
+**GitHub Repository:** https://github.com/umwalideborah7/UMWALI_20252SEN361_HarvestGuard**
 
 The repository contains the documentation and implementation materials developed throughout the project phases, including:
 
